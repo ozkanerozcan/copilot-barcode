@@ -579,4 +579,110 @@ ORDER BY pg_total_relation_size(quote_ident(table_name)) DESC;
 
 ---
 
-**Last Updated:** 2025-11-05
+## 🏢 Stations Management
+
+### Frontend Integration
+
+The stations table is now fully integrated with the frontend application through the following components:
+
+#### 1. Stations Page (`/src/pages/Stations.jsx`)
+- **Purpose**: Main stations management interface for administrators
+- **Features**:
+  - List all stations with user counts
+  - Search and filter functionality
+  - Statistics cards (total, active, with users, empty)
+  - Create, edit, and delete operations (admin only)
+  - Read-only view for supervisors
+- **Access Control**:
+  - Admins: Full CRUD operations
+  - Supervisors: Read-only access
+  - Operators: No access (redirected)
+
+#### 2. Station Edit Page (`/src/pages/StationEdit.jsx`)
+- **Purpose**: Create and edit station forms
+- **Features**:
+  - Form validation (name required, description optional)
+  - Duplicate name checking
+  - Character limits (name: 2-100, description: 0-500)
+  - Error handling and user feedback
+- **Routes**:
+  - `/stations/create` - Create new station
+  - `/stations/:id/edit` - Edit existing station
+
+#### 3. Navigation Integration
+- Added to sidebar menu with MapPin icon
+- Requires admin privileges for access
+- Internationalized labels
+
+### Database Operations
+
+#### Create Station
+```sql
+INSERT INTO stations (name, description)
+VALUES ('Station Name', 'Optional description');
+```
+
+#### Read Stations
+```sql
+-- Get all stations with user counts
+SELECT
+  s.*,
+  COUNT(us.user_id) as user_count
+FROM stations s
+LEFT JOIN user_stations us ON s.id = us.station_id
+GROUP BY s.id
+ORDER BY s.name;
+```
+
+#### Update Station
+```sql
+UPDATE stations
+SET name = 'New Name', description = 'New description'
+WHERE id = 'station-uuid';
+```
+
+#### Delete Station
+```sql
+DELETE FROM stations
+WHERE id = 'station-uuid'
+AND NOT EXISTS (
+  SELECT 1 FROM user_stations
+  WHERE station_id = 'station-uuid'
+);
+```
+
+### Security Policies
+
+#### Row Level Security (RLS)
+- **SELECT**: All authenticated users can view stations
+- **INSERT**: Only admins can create stations
+- **UPDATE**: Only admins can update stations
+- **DELETE**: Only admins can delete stations
+
+#### Triggers
+- `assign_new_station_to_privileged_users`: Auto-assigns new stations to admin/supervisor users
+- `update_stations_updated_at`: Auto-updates timestamp on changes
+
+### Frontend-Backend Integration
+
+#### API Endpoints
+- `GET /stations` - Fetch all stations with user counts
+- `POST /stations` - Create new station
+- `PUT /stations/:id` - Update existing station
+- `DELETE /stations/:id` - Delete station
+
+#### Error Handling
+- Duplicate station names
+- Stations with assigned users cannot be deleted
+- Network timeout handling
+- Permission denied responses
+
+#### Performance Considerations
+- Efficient queries with user count aggregation
+- Client-side filtering for search
+- Loading states during operations
+- Optimistic updates for better UX
+
+---
+
+**Last Updated:** 2025-11-14

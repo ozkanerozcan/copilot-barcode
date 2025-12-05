@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useNotification } from '../contexts/NotificationContext'
 import { supabase } from '../config/supabase'
-import { ArrowLeft, Save, User, CheckCircle, Shield, MapPin } from 'lucide-react'
+import { ArrowLeft, Save, User, CheckCircle, Shield, MapPin, XCircle } from 'lucide-react'
 import RoleSelector from '../components/RoleSelector'
 import StationSelector from '../components/StationSelector'
 

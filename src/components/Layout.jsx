@@ -3,16 +3,17 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
-import { 
-  LayoutDashboard, 
-  Users, 
-  User, 
-  Settings, 
+import {
+  LayoutDashboard,
+  Users,
+  User,
+  Settings,
   LogOut,
   Moon,
   Sun,
   Globe,
   Building2,
+  MapPin,
   Menu,
   X
 } from 'lucide-react'
@@ -43,27 +44,39 @@ const Layout = ({ children }) => {
   }
 
   const menuItems = [
-    { 
-      path: '/', 
-      icon: LayoutDashboard, 
+    {
+      path: '/',
+      icon: LayoutDashboard,
       label: t('navigation.dashboard'),
-      requiresPrivilege: false 
+      requiresPrivilege: false
     },
-    { 
-      path: '/users', 
-      icon: Users, 
+    {
+      path: '/stations',
+      icon: MapPin,
+      label: t('navigation.stations'),
+      requiresPrivilege: true
+    },
+    {
+      path: '/users',
+      icon: Users,
       label: t('navigation.users'),
-      requiresPrivilege: true 
+      requiresPrivilege: true
     },
-    { 
-      path: '/settings', 
-      icon: Settings, 
+    {
+      path: '/routes',
+      icon: MapPin, // Using MapPin as placeholder, ideally use Route or GitMerge
+      label: t('navigation.routes'), // Ensure translation exists or use literal string for now
+      requiresPrivilege: true
+    },
+    {
+      path: '/settings',
+      icon: Settings,
       label: t('navigation.settings'),
-      requiresPrivilege: false 
+      requiresPrivilege: false
     }
   ]
 
-  const visibleMenuItems = menuItems.filter(item => 
+  const visibleMenuItems = menuItems.filter(item =>
     !item.requiresPrivilege || profile?.role === 'admin' || profile?.role === 'supervisor'
   )
 
@@ -114,7 +127,7 @@ const Layout = ({ children }) => {
           {visibleMenuItems.map((item) => {
             const Icon = item.icon
             const isActive = location.pathname === item.path
-            
+
             return (
               <Link
                 key={item.path}
@@ -142,11 +155,11 @@ const Layout = ({ children }) => {
                   {profile?.full_name || profile?.username}
                 </p>
                 <p className="sidebar-user-role">
-                  {profile?.role === 'admin' 
-                    ? t('common.admin') 
-                    : profile?.role === 'supervisor' 
-                    ? t('common.supervisor') 
-                    : t('common.operator')}
+                  {profile?.role === 'admin'
+                    ? t('common.admin')
+                    : profile?.role === 'supervisor'
+                      ? t('common.supervisor')
+                      : t('common.operator')}
                 </p>
               </div>
             </Link>

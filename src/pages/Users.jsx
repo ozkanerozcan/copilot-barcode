@@ -3,14 +3,16 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useNotification } from '../contexts/NotificationContext'
 import { useConfirm } from '../contexts/ConfirmDialogContext'
+import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../config/supabase'
-import { Edit, Trash2, Search, UserCircle, Shield, Users as UsersIcon, CheckCircle, XCircle } from 'lucide-react'
+import { Edit, Trash2, Search, UserCircle, Shield, Users as UsersIcon, CheckCircle, XCircle, UserPlus } from 'lucide-react'
 
 const Users = () => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { showSuccess, showError } = useNotification()
   const { confirm } = useConfirm()
+  const { profile } = useAuth()
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -32,13 +34,13 @@ const Users = () => {
         .order('created_at', { ascending: false })
 
       if (error) throw error
-      
+
       // Flatten the stations array
       const processedUsers = (data || []).map(user => ({
         ...user,
         stations: user.user_stations?.map(us => us.station) || []
       }))
-      
+
       setUsers(processedUsers)
     } catch (error) {
       console.error('Error fetching users:', error)
@@ -83,7 +85,7 @@ const Users = () => {
         }
         return
       }
-      
+
       fetchUsers()
       showSuccess(t('users.userDeleted'))
     } catch (error) {
@@ -92,19 +94,22 @@ const Users = () => {
     }
   }
 
+  const handleCreateUser = () => {
+    navigate('/users/create')
+  }
+
   const filteredUsers = users.filter(user => {
     const searchLower = searchTerm.toLowerCase()
     const matchesUsername = user.username?.toLowerCase().includes(searchLower)
     const matchesFullName = user.full_name?.toLowerCase().includes(searchLower)
-    const matchesStation = user.stations?.some(s => 
+    const matchesStation = user.stations?.some(s =>
       s?.name?.toLowerCase().includes(searchLower)
     )
-    
+
     return matchesUsername || matchesFullName || matchesStation
   })
 
   const stats = {
-    total: users.length,
     admins: users.filter(u => u.role === 'admin').length,
     supervisors: users.filter(u => u.role === 'supervisor').length,
     operators: users.filter(u => u.role === 'operator').length,
@@ -135,20 +140,18 @@ const Users = () => {
               <p className="users-subtitle">{t('users.manageAllUsers')}</p>
             </div>
           </div>
+          <button
+            onClick={handleCreateUser}
+            className="users-add-btn"
+          >
+            <UserPlus size={20} />
+            {t('users.createUser')}
+          </button>
         </div>
       </div>
 
       {/* Stats Cards */}
       <div className="users-stats">
-        <div className="users-stat-card users-stat-total">
-          <div className="users-stat-icon">
-            <UsersIcon size={24} />
-          </div>
-          <div className="users-stat-content">
-            <p className="users-stat-label">{t('users.totalUsers')}</p>
-            <p className="users-stat-value">{stats.total}</p>
-          </div>
-        </div>
         <div className="users-stat-card users-stat-admins">
           <div className="users-stat-icon">
             <Shield size={24} />
@@ -178,22 +181,28 @@ const Users = () => {
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div className="users-search-container">
-        <div className="users-search-wrapper">
-          <Search className="users-search-icon" size={20} />
-          <input
-            type="text"
-            placeholder={t('users.searchPlaceholder')}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="users-search-input"
-          />
-        </div>
-      </div>
-
       {/* Users Table */}
       <div className="users-table-container">
+        <div style={{ padding: '1.5rem', paddingBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3 style={{
+            fontSize: '1.125rem',
+            fontWeight: '700',
+            color: 'var(--text-primary)',
+            margin: 0
+          }}>
+            {t('users.title')} ({users.length})
+          </h3>
+          <div className="users-search-wrapper" style={{ maxWidth: '300px' }}>
+            <Search className="users-search-icon" size={20} />
+            <input
+              type="text"
+              placeholder={t('users.searchPlaceholder')}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="users-search-input"
+            />
+          </div>
+        </div>
         <table className="users-table">
           <thead>
             <tr>
@@ -227,24 +236,25 @@ const Users = () => {
                   <td className="users-table-fullname">{user.full_name}</td>
                   <td>
                     <span className="users-table-station">
-                      {user.stations && user.stations.length > 0 
-                        ? user.stations.map(s => s.name).join(', ') 
-                        : user.stations?.name || '-'}
+                      {(user.role === 'admin' || user.role === 'supervisor')
+                        ? (i18n.language === 'tr' ? 'Hepsi' : 'All Stations')
+                        : user.stations && user.stations.length > 0
+                          ? user.stations.map(s => s.name).join(', ')
+                          : '-'}
                     </span>
                   </td>
                   <td>
-                    <span className={`users-badge ${
-                      user.role === 'admin' ? 'users-badge-admin' : 
-                      user.role === 'supervisor' ? 'users-badge-supervisor' : 
-                      'users-badge-operator'
-                    }`}>
+                    <span className={`users-badge ${user.role === 'admin' ? 'users-badge-admin' :
+                      user.role === 'supervisor' ? 'users-badge-supervisor' :
+                        'users-badge-operator'
+                      }`}>
                       <Shield size={14} />
                       <span>
-                        {user.role === 'admin' 
-                          ? t('common.admin') 
-                          : user.role === 'supervisor' 
-                          ? t('common.supervisor') 
-                          : t('common.operator')}
+                        {user.role === 'admin'
+                          ? t('common.admin')
+                          : user.role === 'supervisor'
+                            ? t('common.supervisor')
+                            : t('common.operator')}
                       </span>
                     </span>
                   </td>
@@ -272,14 +282,16 @@ const Users = () => {
                       >
                         <Edit size={18} />
                       </button>
-                      <button
-                        onClick={() => handleDelete(user.id)}
-                        className={`users-action-btn users-action-delete ${user.is_protected ? 'disabled' : ''}`}
-                        title={user.is_protected ? t('users.protectedUser') : t('common.delete')}
-                        disabled={user.is_protected}
-                      >
-                        <Trash2 size={18} />
-                      </button>
+                      {profile?.role === 'admin' && (
+                        <button
+                          onClick={() => handleDelete(user.id)}
+                          className={`users-action-btn users-action-delete ${user.is_protected ? 'disabled' : ''}`}
+                          title={user.is_protected ? t('users.protectedUser') : t('common.delete')}
+                          disabled={user.is_protected}
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

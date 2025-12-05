@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useRef } from 'react'
 import { supabase } from '../config/supabase'
 
 const AuthContext = createContext({})
@@ -21,7 +21,7 @@ export const AuthProvider = ({ children }) => {
   const fetchProfile = async (userId) => {
     try {
       console.log('Fetching profile for user:', userId)
-      
+
       const { data: profileData, error: profileError } = await supabase
         .from('user_profiles')
         .select(`
@@ -32,12 +32,12 @@ export const AuthProvider = ({ children }) => {
         `)
         .eq('id', userId)
         .single()
-      
+
       // Flatten stations array
       if (profileData && profileData.stations) {
         profileData.stations = profileData.stations.map(us => us.station)
       }
-      
+
       if (profileError) {
         console.error('Profile fetch error:', profileError)
         // If RLS policy error, sign out
@@ -49,7 +49,7 @@ export const AuthProvider = ({ children }) => {
         }
         return null
       }
-      
+
       console.log('Profile loaded successfully:', profileData)
       return profileData
     } catch (err) {
@@ -57,6 +57,8 @@ export const AuthProvider = ({ children }) => {
       return null
     }
   }
+
+  const initializedRef = useRef(false)
 
   useEffect(() => {
     let isMounted = true
@@ -66,32 +68,34 @@ export const AuthProvider = ({ children }) => {
       try {
         console.log('Initializing auth...')
         const { data: { session }, error: sessionError } = await supabase.auth.getSession()
-        
+
         if (sessionError) {
           console.error('Session error:', sessionError)
           if (isMounted) {
             setLoading(false)
             setInitialized(true)
+            initializedRef.current = true
           }
           return
         }
-        
+
         if (session?.user) {
           console.log('Session found for user:', session.user.id)
           if (isMounted) {
             setUser(session.user)
           }
-          
+
           const profileData = await fetchProfile(session.user.id)
           if (profileData && isMounted) {
             // Check if user account is active
             if (profileData.is_active === false) {
-              console.log('User account is inactive')
+              console.log('User account is inactive - signing out')
               await supabase.auth.signOut()
               setUser(null)
               setProfile(null)
               setLoading(false)
               setInitialized(true)
+              initializedRef.current = true
               return
             }
             setProfile(profileData)
@@ -100,20 +104,25 @@ export const AuthProvider = ({ children }) => {
             await supabase.auth.signOut()
             setUser(null)
             setProfile(null)
+            setLoading(false)
+            setInitialized(true)
+            initializedRef.current = true
           }
         } else {
           console.log('No active session found')
         }
-        
+
         if (isMounted) {
           setLoading(false)
           setInitialized(true)
+          initializedRef.current = true
         }
       } catch (error) {
         console.error('Error initializing auth:', error)
         if (isMounted) {
           setLoading(false)
           setInitialized(true)
+          initializedRef.current = true
         }
       }
     }
@@ -123,8 +132,8 @@ export const AuthProvider = ({ children }) => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         console.log('Auth state changed:', event, session?.user?.id)
-        
-        if (!initialized) {
+
+        if (!initializedRef.current) {
           console.log('Skipping auth state change, not initialized yet')
           return
         }
@@ -133,7 +142,7 @@ export const AuthProvider = ({ children }) => {
           if (isMounted) {
             setUser(session.user)
           }
-          
+
           const profileData = await fetchProfile(session.user.id)
           if (profileData && isMounted) {
             // Check if user account is active
@@ -163,15 +172,16 @@ export const AuthProvider = ({ children }) => {
         console.warn('Force stopping loading after timeout')
         setLoading(false)
         setInitialized(true)
+        initializedRef.current = true
       }
-    }, 5000)
+    }, 3000) // Reduced from 5000ms to 3000ms for better UX
 
     return () => {
       isMounted = false
       clearTimeout(forceTimeout)
       subscription.unsubscribe()
     }
-  }, [initialized])
+  }, [])
 
   // Function to manually refresh profile
   const refreshProfile = async () => {
@@ -232,7 +242,7 @@ export const AuthProvider = ({ children }) => {
           color: 'var(--text-secondary)',
           fontWeight: '500'
         }}>
-          Loading...
+          {initialized ? 'Initializing...' : 'Loading...'}
         </div>
         <style>{`
           @keyframes spin {

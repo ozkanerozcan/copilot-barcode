@@ -1,0 +1,36 @@
+/* Station Type Selector - uses same base styles as RoleSelector */
+
+/* Import base styles from RoleSelector */
+@import './RoleSelector.css';
+
+/* Station Type specific colors */
+.station-type-icon-create {
+    background-color: var(--color-primary-light);
+    color: var(--color-primary);
+}
+
+.station-type-icon-standard {
+    background-color: var(--color-success-light);
+    color: var(--color-success);
+}
+
+.station-type-icon-pass {
+    background-color: var(--color-info-light);
+    color: var(--color-info);
+}
+
+.station-type-icon-wait {
+    background-color: var(--color-warning-light);
+    color: var(--color-warning);
+}
+
+.station-type-icon-match {
+    background-color: #f3e8ff;
+    color: #9333ea;
+}
+
+/* Dark mode adjustments */
+[data-theme="dark"] .station-type-icon-match {
+    background-color: rgba(147, 51, 234, 0.2);
+    color: #c084fc;
+}

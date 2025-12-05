@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from '../contexts/ThemeContext'
 import { supabase } from '../config/supabase'
 import { usernameToEmail, getEmailDomain, isValidUsername } from '../utils/authHelpers'
-import { LogIn, Package, Globe, Moon, Sun, Eye, EyeOff, UserPlus } from 'lucide-react'
+import { LogIn, Package, Globe, Moon, Sun, Eye, EyeOff } from 'lucide-react'
 
 const Login = () => {
   const { t, i18n } = useTranslation()
@@ -173,10 +173,6 @@ const Login = () => {
 
         {/* Footer */}
         <div className="login-footer">
-          <Link to="/register" className="register-link">
-            <UserPlus size={16} />
-            {t('auth.createAccount')}
-          </Link>
           <p className="login-copyright">© 2025 Barcode Tracking System</p>
         </div>
       </div>
